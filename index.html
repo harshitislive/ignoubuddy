@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <meta name="description" content="IGNOU Buddy - Everything an IGNOU Student Needs in One Place"/>
+  <title>IGNOU Buddy – Your Complete IGNOU Companion</title>
+  <link rel="stylesheet" href="common.css"/>
+  <style>
+    /* Landing-specific styles */
+    body { background: var(--bg-card); overflow-x: hidden; }
+
+    /* HERO */
+    .hero {
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary-light) 50%, var(--accent) 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 60px 24px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Ccircle cx='30' cy='30' r='10'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+    }
+    .hero-logo { position: relative; z-index: 1; }
+    .hero-logo img { width: 120px; height: 120px; object-fit: contain; border-radius: 24px; box-shadow: 0 8px 32px rgba(0,0,0,0.3); margin-bottom: 20px; }
+    .hero-logo-fallback {
+      width: 100px; height: 100px; border-radius: 24px;
+      background: white;
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+      font-size: 2.5rem;
+    }
+    .hero h1 { color: white; font-size: clamp(1.6rem, 6vw, 2.4rem); position: relative; z-index: 1; }
+    .hero h1 span { color: #90c8ff; }
+    .hero-tag {
+      color: rgba(255,255,255,0.85);
+      font-size: 1rem; margin: 12px 0 32px;
+      position: relative; z-index: 1;
+      max-width: 320px;
+    }
+    .hero-btns { display: flex; gap: 14px; position: relative; z-index: 1; flex-wrap: wrap; justify-content: center; }
+    .hero-btns .btn-primary { background: white; color: var(--primary); font-weight: 900; }
+    .hero-btns .btn-primary:hover { background: #f0f4ff; box-shadow: 0 6px 20px rgba(255,255,255,0.4); }
+    .hero-btns .btn-outline { border-color: rgba(255,255,255,0.6); color: white; }
+    .hero-btns .btn-outline:hover { background: rgba(255,255,255,0.1); }
+    .hero-stats {
+      display: flex; gap: 24px; margin-top: 36px;
+      position: relative; z-index: 1;
+    }
+    .hero-stat { text-align: center; }
+    .hero-stat .hs-val { font-size: 1.5rem; font-weight: 900; color: white; font-family: var(--font-heading); }
+    .hero-stat .hs-lbl { font-size: 0.72rem; color: rgba(255,255,255,0.7); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+    .hero-divider { width: 1px; background: rgba(255,255,255,0.2); }
+
+    /* WAVE */
+    .wave { display: block; margin-top: -2px; }
+
+    /* SECTIONS */
+    .landing-section { padding: 48px 24px; }
+    .section-head { text-align: center; margin-bottom: 32px; }
+    .section-head h2 { color: var(--primary); }
+    .section-head p { margin-top: 8px; max-width: 360px; margin-left: auto; margin-right: auto; }
+    .pill-tag {
+      display: inline-block;
+      background: var(--accent-glow);
+      color: var(--accent);
+      font-size: 0.72rem; font-weight: 800;
+      padding: 4px 12px; border-radius: 99px;
+      text-transform: uppercase; letter-spacing: 0.8px;
+      margin-bottom: 10px;
+    }
+
+    /* FEATURES */
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px 14px;
+      text-align: center;
+      transition: var(--transition);
+    }
+    .feature-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--accent-light); }
+    .feature-icon {
+      width: 52px; height: 52px;
+      border-radius: var(--radius);
+      margin: 0 auto 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.5rem;
+    }
+    .feature-card h4 { font-size: 0.9rem; color: var(--text); }
+    .feature-card p { font-size: 0.75rem; margin-top: 4px; }
+
+    /* PROGRAMMES */
+    .prog-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .prog-card {
+      background: linear-gradient(135deg, var(--primary-light), var(--accent));
+      border-radius: var(--radius-lg);
+      padding: 16px 8px;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      color: white;
+    }
+    .prog-card:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 8px 24px rgba(41,121,255,0.35); }
+    .prog-card .pc-name { font-size: 1.05rem; font-weight: 900; font-family: var(--font-heading); }
+    .prog-card .pc-full { font-size: 0.65rem; opacity: 0.85; margin-top: 4px; font-weight: 600; }
+
+    /* WHY SECTION */
+    .why-bg { background: linear-gradient(160deg, var(--primary-dark), var(--primary-light)); padding: 48px 24px; }
+    .why-item {
+      display: flex; gap: 16px; align-items: flex-start;
+      background: rgba(255,255,255,0.08);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      border: 1px solid rgba(255,255,255,0.12);
+      backdrop-filter: blur(4px);
+    }
+    .why-icon {
+      width: 48px; height: 48px; flex-shrink: 0;
+      background: rgba(255,255,255,0.15);
+      border-radius: var(--radius);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem;
+    }
+    .why-item h4 { color: white; font-size: 0.95rem; }
+    .why-item p { color: rgba(255,255,255,0.75); font-size: 0.8rem; margin-top: 4px; }
+
+    /* CTA */
+    .cta-section {
+      background: var(--bg-card);
+      padding: 48px 24px;
+      text-align: center;
+    }
+    .cta-section h2 { color: var(--primary); }
+    .cta-section p { margin: 12px auto 28px; max-width: 300px; }
+
+    /* FOOTER */
+    footer {
+      background: var(--primary-dark);
+      color: rgba(255,255,255,0.7);
+      text-align: center;
+      padding: 24px;
+      font-size: 0.82rem;
+    }
+    footer .footer-logo { color: white; font-weight: 900; font-family: var(--font-heading); font-size: 1.2rem; margin-bottom: 8px; }
+    footer .footer-logo span { color: #90c8ff; }
+  </style>
+</head>
+<body>
+  <!-- TOAST CONTAINER -->
+  <div id="toast-container"></div>
+
+  <!-- HERO SECTION -->
+  <section class="hero">
+    <div class="hero-logo">
+      <div class="hero-logo-fallback">🎓</div>
+      <h1>IGNOU <span>Buddy</span></h1>
+      <p class="hero-tag">Everything an IGNOU Student Needs in One Place</p>
+    </div>
+    <div class="hero-btns">
+      <a href="/login/?mode=login" class="btn btn-primary btn-lg">🔑 Login</a>
+      <a href="/login/?mode=register" class="btn btn-outline btn-lg">📝 Register</a>
+    </div>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hs-val">5000+</div>
+        <div class="hs-lbl">Students</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hs-val">500+</div>
+        <div class="hs-lbl">Resources</div>
+      </div>
+      <div class="hero-divider"></div>
+      <div class="hero-stat">
+        <div class="hs-val">12+</div>
+        <div class="hs-lbl">Programmes</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- WAVE DIVIDER -->
+  <svg class="wave" viewBox="0 0 1440 48" fill="none" xmlns="http://www.w3.org/2000/svg" style="background:#f0f4ff">
+    <path d="M0 48L1440 48L1440 0C1080 48 360 0 0 48Z" fill="#1a3a8c" opacity="0.15"/>
+    <path d="M0 48L1440 48L1440 8C1200 40 240 8 0 48Z" fill="#2979ff" opacity="0.1"/>
+  </svg>
+
+  <!-- FEATURES SECTION -->
+  <section class="landing-section" style="background:var(--bg)">
+    <div class="section-head">
+      <span class="pill-tag">✨ Features</span>
+      <h2>Everything You Need</h2>
+      <p>All your academic resources in one beautiful app</p>
+    </div>
+    <div class="features-grid stagger">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(41,121,255,0.12)">📋</div>
+        <h4>Assignments</h4>
+        <p>Session & programme-wise PDFs</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(34,197,94,0.12)">📝</div>
+        <h4>Study Notes</h4>
+        <p>Unit-wise handwritten & typed</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(245,158,11,0.12)">📚</div>
+        <h4>Ebooks</h4>
+        <p>Course books to download</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(239,68,68,0.12)">📄</div>
+        <h4>PYQ Papers</h4>
+        <p>Previous year question banks</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(168,85,247,0.12)">💬</div>
+        <h4>Group Chats</h4>
+        <p>Connect with your programme</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(6,182,212,0.12)">🔔</div>
+        <h4>Notifications</h4>
+        <p>Exam dates, results & more</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROGRAMMES SECTION -->
+  <section class="landing-section" style="background:var(--bg-card)">
+    <div class="section-head">
+      <span class="pill-tag">🎓 Programmes</span>
+      <h2>Your Programme, Your Resources</h2>
+      <p>Dedicated materials for every IGNOU programme</p>
+    </div>
+    <div class="prog-grid stagger" id="prog-grid">
+      <!-- Populated by JS -->
+    </div>
+  </section>
+
+  <!-- WHY SECTION -->
+  <section class="why-bg">
+    <div class="section-head">
+      <span class="pill-tag" style="background:rgba(255,255,255,0.15);color:white">🚀 Why Us</span>
+      <h2 style="color:white">Why IGNOU Buddy?</h2>
+      <p style="color:rgba(255,255,255,0.75)">Built by students, for students</p>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:12px" class="stagger">
+      <div class="why-item">
+        <div class="why-icon">⬇️</div>
+        <div>
+          <h4>One-Click Downloads</h4>
+          <p>Download assignments, notes & PYQs instantly without any hassle</p>
+        </div>
+      </div>
+      <div class="why-item">
+        <div class="why-icon">🎯</div>
+        <div>
+          <h4>Programme-Specific Resources</h4>
+          <p>Only see what's relevant to your programme and semester</p>
+        </div>
+      </div>
+      <div class="why-item">
+        <div class="why-icon">👥</div>
+        <div>
+          <h4>Student Communities</h4>
+          <p>Join your programme group and connect with fellow students</p>
+        </div>
+      </div>
+      <div class="why-item">
+        <div class="why-icon">📊</div>
+        <div>
+          <h4>Exam Prep Material</h4>
+          <p>Comprehensive PYQs and notes to ace your term-end exams</p>
+        </div>
+      </div>
+      <div class="why-item">
+        <div class="why-icon">🛡️</div>
+        <div>
+          <h4>Admin Support Chat</h4>
+          <p>Chat directly with admin for any help or queries you have</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CTA SECTION -->
+  <section class="cta-section">
+    <span class="pill-tag">🎉 Get Started Free</span>
+    <h2>Join 5000+ IGNOU Students</h2>
+    <p>Register today and get instant access to all resources</p>
+    <div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap">
+      <a href="/login/?mode=register" class="btn btn-primary btn-lg">📝 Register Now</a>
+      <a href="https://wa.me/919999999999" target="_blank" class="btn btn-whatsapp btn-lg">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+        WhatsApp Support
+      </a>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-logo">IGNOU <span>Buddy</span></div>
+    <p>Your companion for IGNOU success. Not affiliated with IGNOU officially.</p>
+    <p style="margin-top:8px">© 2025 IGNOU Buddy. Made with ❤️ for IGNOU Students</p>
+  </footer>
+
+  <script>
+    // Programme data
+    const PROGRAMMES_DATA = [
+      { code: 'BCA', full: 'Bachelor of Computer Applications', color: '#1a3a8c' },
+      { code: 'MCA', full: 'Master of Computer Applications', color: '#2952c4' },
+      { code: 'BAG', full: 'Bachelor of Arts (General)', color: '#2979ff' },
+      { code: 'BCOMG', full: 'Bachelor of Commerce', color: '#1a3a8c' },
+      { code: 'BSCG', full: 'Bachelor of Science', color: '#2952c4' },
+      { code: 'MCOM', full: 'Master of Commerce', color: '#2979ff' },
+      { code: 'MEG', full: 'Master of English', color: '#1a3a8c' },
+      { code: 'MHD', full: 'Master of Hindi', color: '#2952c4' },
+      { code: 'Others', full: 'Other Programmes', color: '#2979ff' },
+    ];
+
+    function renderProgrammes() {
+      const grid = document.getElementById('prog-grid');
+      grid.innerHTML = PROGRAMMES_DATA.map(p => `
+        <a href="/login/?mode=register" class="prog-card" style="background:linear-gradient(135deg,${p.color},var(--accent))">
+          <div class="pc-name">${p.code}</div>
+          <div class="pc-full">${p.full.split(' ').slice(0, 3).join(' ')}</div>
+        </a>
+      `).join('');
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderProgrammes();
+
+      // Check if already logged in → redirect to dashboard
+      const session = localStorage.getItem('sb-session');
+      // (actual session check happens in common.js)
+    });
+  </script>
+</body>
+</html>

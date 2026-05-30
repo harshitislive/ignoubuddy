@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>IGNOU Buddy – Dashboard</title>
+  <link rel="stylesheet" href="../common.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <style>
+    body { background: var(--bg); }
+    #app { position: relative; min-height: 100vh; }
+
+    /* ---- APP HEADER ---- */
+    #app-header {
+      position: sticky; top: 0;
+      background: var(--bg-card);
+      border-bottom: 1.5px solid var(--border);
+      height: var(--header-height);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 16px;
+      z-index: 200;
+      box-shadow: var(--shadow-sm);
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .header-brand { font-size: 1.1rem; font-weight: 900; font-family: var(--font-heading); color: var(--primary); }
+    .header-brand span { color: var(--accent); }
+    .header-right { display: flex; gap: 8px; align-items: center; }
+
+    .notif-bell { position: relative; background: none; border: none; font-size: 1.3rem; cursor: pointer; padding: 6px; }
+    .notif-bell .nb-count {
+      position: absolute; top: 0; right: 0;
+      background: var(--danger); color: white;
+      font-size: 0.6rem; font-weight: 800;
+      width: 16px; height: 16px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      border: 2px solid var(--bg-card);
+    }
+    .theme-btn { background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 6px; }
+
+    /* ---- MAIN CONTENT ---- */
+    #main-content {
+      padding: 16px 16px calc(var(--nav-height) + 20px);
+      min-height: calc(100vh - var(--header-height) - var(--nav-height));
+    }
+
+    /* ---- SECTIONS ---- */
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.25s ease; }
+
+    /* ---- HOME SECTION ---- */
+    .home-greeting {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary-light));
+      border-radius: var(--radius-xl);
+      padding: 20px;
+      color: white;
+      margin-bottom: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+    .home-greeting::after {
+      content: '🎓';
+      position: absolute; right: 16px; top: 50%;
+      transform: translateY(-50%);
+      font-size: 3.5rem; opacity: 0.3;
+    }
+    .home-greeting .hg-time { font-size: 0.75rem; opacity: 0.7; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 4px; }
+    .home-greeting .hg-name { font-size: 1.4rem; font-weight: 900; font-family: var(--font-heading); }
+    .home-greeting .hg-info { font-size: 0.8rem; opacity: 0.85; margin-top: 4px; }
+    .home-greeting .hg-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 99px; padding: 3px 10px;
+      font-size: 0.75rem; font-weight: 700;
+      margin-top: 8px; backdrop-filter: blur(4px);
+    }
+
+    /* ---- CHAT HEADER ---- */
+    .chat-header {
+      background: var(--bg-card);
+      border-bottom: 1.5px solid var(--border);
+      padding: 12px 16px;
+      display: flex; align-items: center; gap: 12px;
+    }
+    .chat-header .ch-back { font-size: 1.2rem; background: none; border: none; cursor: pointer; padding: 4px; }
+    .chat-header .ch-info { flex: 1; }
+    .chat-header .ch-name { font-weight: 800; font-size: 0.95rem; color: var(--text); }
+    .chat-header .ch-sub { font-size: 0.72rem; color: var(--success); font-weight: 700; }
+
+    /* ---- PROFILE EDIT FORM ---- */
+    .profile-section-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-lg);
+      border: 1.5px solid var(--border);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    /* ---- SEARCH BAR IN RESOURCES ---- */
+    .resource-search {
+      margin-bottom: 14px;
+    }
+
+    /* ---- JOIN GROUP MODAL ---- */
+    .join-group-bar {
+      background: var(--accent-glow);
+      border: 1.5px solid var(--accent-light);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+      display: flex; align-items: center; gap: 10px;
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    .join-group-bar span { font-size: 0.88rem; font-weight: 700; color: var(--accent); }
+
+    /* ---- ADMIN CHAT MSG STYLE ---- */
+    .admin-message .message-bubble {
+      background: linear-gradient(135deg, #f59e0b22, #ef444422) !important;
+      border: 1.5px solid #f59e0b44 !important;
+    }
+
+    /* ---- FILTER BAR ---- */
+    .filter-bar { display: flex; gap: 8px; margin-bottom: 14px; overflow-x: auto; padding-bottom: 2px; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <!-- Loading Overlay -->
+  <div id="loading-overlay">
+    <div class="lo-logo">
+      <span class="lo-ignou">IGNOU</span> <span class="lo-buddy">Buddy</span>
+    </div>
+    <div class="spinner" style="width:32px;height:32px;border-width:4px"></div>
+  </div>
+
+  <div id="app">
+    <!-- ===== APP HEADER ===== -->
+    <div id="app-header">
+      <div class="header-left">
+        <button class="btn-icon" id="back-btn" style="display:none;font-size:1.2rem;background:none;" onclick="handleBack()">←</button>
+        <div class="header-brand">IGNOU <span>Buddy</span></div>
+      </div>
+      <div class="header-right">
+        <button class="theme-btn" onclick="window.IgnouBuddy.toggleTheme()" title="Toggle Theme">🌙</button>
+        <button class="notif-bell" onclick="switchSection('notifications')" id="notif-bell">
+          🔔
+          <span class="nb-count hidden" id="notif-count">0</span>
+        </button>
+        <div class="avatar avatar-sm" id="header-avatar" onclick="switchSection('profile')" style="cursor:pointer">?</div>
+      </div>
+    </div>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <div id="main-content">
+
+      <!-- ======= HOME SECTION ======= -->
+      <div class="section active" id="sec-home">
+        <!-- Greeting Card -->
+        <div class="home-greeting" id="home-greeting">
+          <div class="hg-time" id="home-time">Good Morning</div>
+          <div class="hg-name" id="home-name">Loading...</div>
+          <div class="hg-info" id="home-info">Loading programme...</div>
+          <div class="hg-badge" id="home-badge">📅 Semester —</div>
+        </div>
+
+        <!-- Stats Row -->
+        <div class="grid-2 stagger" id="stats-grid" style="margin-bottom:20px">
+          <div class="stat-card">
+            <div class="stat-icon">📋</div>
+            <div class="stat-value" id="stat-assign">—</div>
+            <div class="stat-label">Assignments</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📝</div>
+            <div class="stat-value" id="stat-notes">—</div>
+            <div class="stat-label">Notes</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📄</div>
+            <div class="stat-value" id="stat-pyqs">—</div>
+            <div class="stat-label">PYQ Papers</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">📚</div>
+            <div class="stat-value" id="stat-ebooks">—</div>
+            <div class="stat-label">Ebooks</div>
+          </div>
+        </div>
+
+        <!-- Quick Access -->
+        <div class="section-header">
+          <span class="section-title">⚡ Quick Access</span>
+        </div>
+        <div class="grid-3 stagger" style="margin-bottom:20px">
+          <div class="quick-card" onclick="switchSection('assignments')">
+            <div class="qc-icon" style="background:rgba(41,121,255,0.12)">📋</div>
+            <div class="qc-label">Assignments</div>
+          </div>
+          <div class="quick-card" onclick="switchSection('notes')">
+            <div class="qc-icon" style="background:rgba(34,197,94,0.12)">📝</div>
+            <div class="qc-label">Notes</div>
+          </div>
+          <div class="quick-card" onclick="switchSection('ebooks')">
+            <div class="qc-icon" style="background:rgba(245,158,11,0.12)">📚</div>
+            <div class="qc-label">Ebooks</div>
+          </div>
+          <div class="quick-card" onclick="switchSection('pyqs')">
+            <div class="qc-icon" style="background:rgba(239,68,68,0.12)">📄</div>
+            <div class="qc-label">PYQs</div>
+          </div>
+          <div class="quick-card" onclick="switchSection('groups')">
+            <div class="qc-icon" style="background:rgba(168,85,247,0.12)">💬</div>
+            <div class="qc-label">Groups</div>
+          </div>
+          <div class="quick-card" onclick="window.IgnouBuddy.openWhatsAppSupport()">
+            <div class="qc-icon" style="background:rgba(37,211,102,0.12)">🟢</div>
+            <div class="qc-label">Support</div>
+          </div>
+        </div>
+
+        <!-- Latest Notifications Preview -->
+        <div class="section-header">
+          <span class="section-title">🔔 Latest Updates</span>
+          <span class="section-link" onclick="switchSection('notifications')">See All</span>
+        </div>
+        <div id="home-notifs" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+
+      <!-- ======= RESOURCES SECTION ======= -->
+      <div class="section" id="sec-resources">
+        <div style="display:flex;gap:10px;margin-bottom:16px" class="filter-chips" id="resource-tabs">
+          <div class="chip active" onclick="switchResourceTab('assignments')">📋 Assignments</div>
+          <div class="chip" onclick="switchResourceTab('notes')">📝 Notes</div>
+          <div class="chip" onclick="switchResourceTab('ebooks')">📚 Ebooks</div>
+          <div class="chip" onclick="switchResourceTab('pyqs')">📄 PYQs</div>
+        </div>
+
+        <!-- Assignments -->
+        <div id="res-assignments">
+          <div class="search-bar resource-search">
+            <span>🔍</span>
+            <input type="text" placeholder="Search by course code..." id="search-assign" oninput="filterAssignments(this.value)"/>
+          </div>
+          <div class="filter-chips" id="session-chips" style="margin-bottom:12px"></div>
+          <div id="assignments-list" class="grid-resource">
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+          </div>
+        </div>
+
+        <!-- Notes -->
+        <div id="res-notes" style="display:none">
+          <div class="filter-chips" style="margin-bottom:12px" id="notes-type-chips">
+            <div class="chip active" onclick="filterNotes('all',this)">All</div>
+            <div class="chip" onclick="filterNotes('PDF',this)">PDF</div>
+            <div class="chip" onclick="filterNotes('Handwritten',this)">Handwritten</div>
+          </div>
+          <div id="notes-list" class="grid-resource">
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+          </div>
+        </div>
+
+        <!-- Ebooks -->
+        <div id="res-ebooks" style="display:none">
+          <div id="ebooks-grid" class="grid-2">
+            <div class="skeleton" style="height:160px;border-radius:14px"></div>
+            <div class="skeleton" style="height:160px;border-radius:14px"></div>
+          </div>
+        </div>
+
+        <!-- PYQs -->
+        <div id="res-pyqs" style="display:none">
+          <div class="filter-chips" style="margin-bottom:12px" id="pyq-year-chips"></div>
+          <div id="pyqs-list" class="grid-resource">
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+            <div class="skeleton" style="height:80px;border-radius:14px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======= GROUPS SECTION ======= -->
+      <div class="section" id="sec-groups">
+        <!-- Group list -->
+        <div id="groups-list-view">
+          <div class="join-group-bar" onclick="showJoinModal()">
+            <span>🔗</span>
+            <span>Join a Group via Invite Link</span>
+            <span style="margin-left:auto;font-size:1.2rem">›</span>
+          </div>
+          <div class="section-header">
+            <span class="section-title">💬 Your Groups</span>
+          </div>
+          <div id="groups-list" style="display:flex;flex-direction:column;gap:10px">
+            <div class="skeleton" style="height:72px;border-radius:14px"></div>
+            <div class="skeleton" style="height:72px;border-radius:14px"></div>
+            <div class="skeleton" style="height:72px;border-radius:14px"></div>
+          </div>
+        </div>
+
+        <!-- Active Chat View -->
+        <div id="active-chat-view" style="display:none;margin:-16px -16px 0;position:relative;">
+          <div class="chat-header">
+            <button class="ch-back" onclick="closeChatView()">←</button>
+            <div class="ch-icon" id="chat-group-icon" style="font-size:1.5rem">💬</div>
+            <div class="ch-info">
+              <div class="ch-name" id="chat-group-name">Group Chat</div>
+              <div class="ch-sub" id="chat-group-sub">🟢 Live</div>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="copyGroupLink()" id="invite-btn" style="font-size:0.75rem">🔗 Invite</button>
+          </div>
+
+          <div class="chat-container" id="chat-container" style="height:calc(100vh - var(--header-height) - 60px - var(--nav-height))">
+            <div class="chat-messages" id="chat-messages"></div>
+            <div class="typing-indicator" id="typing-indicator"></div>
+            <div id="reply-preview-container" style="padding:0 12px;display:none">
+              <div class="reply-preview">
+                <div class="reply-sender" id="reply-sender"></div>
+                <div class="reply-text" id="reply-text"></div>
+              </div>
+            </div>
+            <div class="chat-input-area">
+              <textarea class="chat-input" id="chat-input" rows="1" placeholder="Type a message..." onkeydown="handleChatKey(event)" oninput="handleTyping()"></textarea>
+              <button class="chat-send-btn" onclick="handleSend()">➤</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ======= NOTIFICATIONS SECTION ======= -->
+      <div class="section" id="sec-notifications">
+        <div class="section-header">
+          <span class="section-title">🔔 Notifications</span>
+          <button class="btn btn-sm btn-secondary" onclick="markAllRead()">Mark All Read</button>
+        </div>
+        <div id="notifications-list" style="display:flex;flex-direction:column;gap:10px">
+          <div class="skeleton" style="height:80px;border-radius:14px"></div>
+          <div class="skeleton" style="height:80px;border-radius:14px"></div>
+          <div class="skeleton" style="height:80px;border-radius:14px"></div>
+        </div>
+      </div>
+
+      <!-- ======= PROFILE SECTION ======= -->
+      <div class="section" id="sec-profile">
+        <!-- Profile Hero -->
+        <div class="profile-hero" id="profile-hero" style="margin:-16px -16px 16px;border-radius:0">
+          <div class="avatar avatar-xl" id="profile-avatar-lg" style="margin:0 auto">?</div>
+          <div class="profile-name" id="profile-name-lg">Loading...</div>
+          <div class="profile-prog" id="profile-prog-lg">Programme</div>
+          <div class="hg-badge" style="margin-top:10px;display:inline-flex" id="profile-sem-badge">Semester —</div>
+        </div>
+
+        <!-- Info Cards -->
+        <div class="profile-section-card">
+          <div style="font-size:0.75rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Personal Info</div>
+          <div class="profile-info-row">
+            <div class="pir-icon">👤</div>
+            <div><div class="pir-label">Full Name</div><div class="pir-value" id="pi-name">—</div></div>
+          </div>
+          <div class="profile-info-row">
+            <div class="pir-icon">📱</div>
+            <div><div class="pir-label">Mobile</div><div class="pir-value" id="pi-mobile">—</div></div>
+          </div>
+          <div class="profile-info-row">
+            <div class="pir-icon">📧</div>
+            <div><div class="pir-label">Email</div><div class="pir-value" id="pi-email">—</div></div>
+          </div>
+        </div>
+
+        <div class="profile-section-card">
+          <div style="font-size:0.75rem;font-weight:800;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:12px">Academic Info</div>
+          <div class="profile-info-row">
+            <div class="pir-icon">🎓</div>
+            <div><div class="pir-label">Programme</div><div class="pir-value" id="pi-prog">—</div></div>
+          </div>
+          <div class="profile-info-row">
+            <div class="pir-icon">📍</div>
+            <div><div class="pir-label">Regional Centre</div><div class="pir-value" id="pi-rc">—</div></div>
+          </div>
+          <div class="profile-info-row">
+            <div class="pir-icon">📅</div>
+            <div><div class="pir-label">Admission Session</div><div class="pir-value" id="pi-session">—</div></div>
+          </div>
+          <div class="profile-info-row">
+            <div class="pir-icon">📊</div>
+            <div><div class="pir-label">Current Semester</div><div class="pir-value" id="pi-semester">—</div></div>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <button class="btn btn-outline w-full" onclick="showEditProfile()">✏️ Edit Profile</button>
+          <button class="btn btn-secondary w-full" onclick="showChangePassword()">🔐 Change Password</button>
+          <button class="btn btn-danger w-full" onclick="confirmLogout()">🚪 Logout</button>
+        </div>
+      </div>
+
+    </div><!-- main-content -->
+
+    <!-- ===== BOTTOM NAVIGATION ===== -->
+    <nav class="bottom-nav">
+      <button class="nav-item active" id="nav-home" onclick="switchSection('home')">
+        <span class="nav-icon">🏠</span>
+        <span>Home</span>
+      </button>
+      <button class="nav-item" id="nav-resources" onclick="switchSection('resources')">
+        <span class="nav-icon">📚</span>
+        <span>Resources</span>
+      </button>
+      <button class="nav-item" id="nav-groups" onclick="switchSection('groups')">
+        <span class="nav-icon">💬
+          <span class="nav-badge hidden" id="chat-badge">!</span>
+        </span>
+        <span>Groups</span>
+      </button>
+      <button class="nav-item" id="nav-notifications" onclick="switchSection('notifications')">
+        <span class="nav-icon">🔔
+          <span class="nav-badge hidden" id="nav-notif-badge">0</span>
+        </span>
+        <span>Alerts</span>
+      </button>
+      <button class="nav-item" id="nav-profile" onclick="switchSection('profile')">
+        <span class="nav-icon">👤</span>
+        <span>Profile</span>
+      </button>
+    </nav>
+
+    <!-- WhatsApp FAB -->
+    <button class="wa-fab" onclick="window.IgnouBuddy.openWhatsAppSupport()" title="WhatsApp Support">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>
+    </button>
+
+  </div><!-- app -->
+
+  <!-- ===== MODALS ===== -->
+
+  <!-- Join Group Modal -->
+  <div id="join-modal" style="display:none">
+    <div class="modal-overlay" onclick="closeJoinModal()">
+      <div class="modal" onclick="e=>e.stopPropagation()">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h3>🔗 Join a Group</h3>
+          <button class="btn btn-icon btn-secondary btn-icon-sm" onclick="closeJoinModal()">✕</button>
+        </div>
+        <p style="margin-bottom:16px">Enter the invite code or paste an invite link shared by a group admin</p>
+        <div class="form-group">
+          <label class="form-label">Invite Code or Link</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔗</span>
+            <input type="text" class="form-input" id="join-code-input" placeholder="e.g. ABC123 or full link"/>
+          </div>
+        </div>
+        <button class="btn btn-primary w-full" style="margin-top:16px" onclick="handleJoinGroup()">Join Group</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div id="edit-profile-modal" style="display:none">
+    <div class="modal-overlay">
+      <div class="modal" style="padding-bottom:24px">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h3>✏️ Edit Profile</h3>
+          <button class="btn btn-icon btn-secondary btn-icon-sm" onclick="closeEditProfile()">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="edit-name"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mobile Number</label>
+            <input type="tel" class="form-input" id="edit-mobile" maxlength="10"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Regional Centre</label>
+            <select class="form-input" id="edit-rc"></select>
+          </div>
+        </div>
+        <button class="btn btn-primary w-full" style="margin-top:16px" id="save-profile-btn" onclick="saveProfile()">💾 Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div id="change-pwd-modal" style="display:none">
+    <div class="modal-overlay">
+      <div class="modal">
+        <div class="modal-handle"></div>
+        <div class="modal-header">
+          <h3>🔐 Change Password</h3>
+          <button class="btn btn-icon btn-secondary btn-icon-sm" onclick="closeChangePwd()">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px">
+          <div class="form-group">
+            <label class="form-label">New Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" class="form-input" id="new-pwd" placeholder="Min. 8 characters"/>
+              <span class="input-toggle" onclick="tPwd('new-pwd',this)">👁️</span>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Confirm New Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" class="form-input" id="confirm-new-pwd" placeholder="Repeat password"/>
+              <span class="input-toggle" onclick="tPwd('confirm-new-pwd',this)">👁️</span>
+            </div>
+          </div>
+        </div>
+        <button class="btn btn-primary w-full" style="margin-top:16px" id="change-pwd-btn" onclick="doChangePwd()">Update Password</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../common.js"></script>
+  <script>
+    const IB = window.IgnouBuddy;
+    let allAssignments = [], allNotes = [], allPYQs = [];
+    let replyToMsg = null;
+    const SECTION_MAP = {
+      home: 'sec-home',
+      resources: 'sec-resources',
+      groups: 'sec-groups',
+      notifications: 'sec-notifications',
+      profile: 'sec-profile'
+    };
+
+    /* ============================================
+       INIT
+    ============================================= */
+    async function init() {
+      IB.showLoading();
+      const user = await IB.requireAuth();
+      if (!user) return;
+
+      const profile = await IB.fetchProfile(user.id);
+      if (!profile) {
+        IB.showToast('Profile not found. Please login again.', 'error');
+        setTimeout(() => IB.logoutUser(), 2000);
+        return;
+      }
+
+      IB.AppState.profile = profile;
+      renderHeader(profile);
+      renderHomeGreeting(profile);
+      loadStats(profile.programme);
+      loadHomeNotifs(profile.programme);
+      loadGroups(user.id, profile.programme);
+      loadNotifications(profile.programme);
+      loadAssignments(profile.programme);
+      populateEditDropdowns();
+      subscribeToRealtime(profile.programme);
+
+      // Handle join invite from URL
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('join')) {
+        document.getElementById('join-code-input').value = params.get('join');
+        handleJoinGroup();
+      }
+
+      IB.hideLoading();
+    }
+
+    /* ---- RENDER HEADER ---- */
+    function renderHeader(profile) {
+      const initials = IB.getInitials(profile.name);
+      document.getElementById('header-avatar').textContent = initials;
+      document.getElementById('header-avatar').title = profile.name;
+    }
+
+    /* ---- HOME GREETING ---- */
+    function renderHomeGreeting(profile) {
+      const hour = new Date().getHours();
+      const greet = hour < 12 ? 'Good Morning' : hour < 17 ? 'Good Afternoon' : 'Good Evening';
+      document.getElementById('home-time').textContent = greet;
+      document.getElementById('home-name').textContent = `${greet}, ${profile.name.split(' ')[0]}! 👋`;
+      document.getElementById('home-info').textContent = `${profile.programme} | ${profile.regional_centre || 'IGNOU'}`;
+      document.getElementById('home-badge').textContent = `📅 Semester ${profile.semester}`;
+    }
+
+    /* ---- STATS ---- */
+    async function loadStats(prog) {
+      const stats = await IB.fetchStats(prog);
+      document.getElementById('stat-assign').textContent = stats.assignments;
+      document.getElementById('stat-notes').textContent = stats.notes;
+      document.getElementById('stat-pyqs').textContent = stats.pyqs;
+      document.getElementById('stat-ebooks').textContent = stats.ebooks;
+    }
+
+    /* ---- HOME NOTIFICATIONS PREVIEW ---- */
+    async function loadHomeNotifs(prog) {
+      const notifs = await IB.fetchNotifications(prog);
+      const container = document.getElementById('home-notifs');
+      const preview = notifs.slice(0, 3);
+      container.innerHTML = preview.length
+        ? preview.map(n => renderNotifCard(n)).join('')
+        : `<div class="empty-state"><div class="es-icon">🔔</div><div class="es-title">No notifications yet</div></div>`;
+    }
+
+    /* ---- NOTIFICATIONS ---- */
+    async function loadNotifications(prog) {
+      const notifs = await IB.fetchNotifications(prog);
+      const container = document.getElementById('notifications-list');
+      container.innerHTML = notifs.length
+        ? notifs.map(n => renderNotifCard(n)).join('')
+        : `<div class="empty-state"><div class="es-icon">🔔</div><div class="es-title">No notifications</div></div>`;
+      updateNotifBadge(notifs);
+    }
+
+    function renderNotifCard(n) {
+      const icons = { assignment: '📋', exam: '📋', result: '📊', hall: '🎫', default: '📢' };
+      const icon = '📢';
+      return `
+        <div class="notif-item ${n.read ? '' : 'unread'}" onclick="markRead('${n.id}', this)">
+          <div class="notif-icon" style="background:var(--accent-glow)">${icon}</div>
+          <div class="notif-content">
+            <div class="notif-title">${IB.escapeHtml(n.title)}</div>
+            <div class="notif-message">${IB.escapeHtml(n.message)}</div>
+            <div class="notif-time">${IB.timeAgo(n.created_at)}</div>
+          </div>
+          ${n.programme ? `<span class="badge badge-primary">${n.programme}</span>` : ''}
+        </div>`;
+    }
+
+    function updateNotifBadge(notifs) {
+      const count = IB.getUnreadNotifCount(notifs);
+      const badge = document.getElementById('notif-count');
+      const navBadge = document.getElementById('nav-notif-badge');
+      if (count > 0) {
+        badge.textContent = count > 9 ? '9+' : count;
+        badge.classList.remove('hidden');
+        navBadge.textContent = count > 9 ? '9+' : count;
+        navBadge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+        navBadge.classList.add('hidden');
+      }
+    }
+
+    async function markRead(id, el) {
+      await IB.markNotificationRead(id);
+      el.classList.remove('unread');
+    }
+
+    async function markAllRead() {
+      const items = document.querySelectorAll('.notif-item.unread');
+      items.forEach(el => el.classList.remove('unread'));
+      document.getElementById('notif-count').classList.add('hidden');
+      document.getElementById('nav-notif-badge').classList.add('hidden');
+      IB.showToast('All notifications marked as read', 'success');
+    }
+
+    /* ---- ASSIGNMENTS ---- */
+    async function loadAssignments(prog) {
+      allAssignments = await IB.fetchAssignments(prog);
+      renderAssignments(allAssignments);
+      renderSessionChips();
+    }
+
+    function renderAssignments(items) {
+      const container = document.getElementById('assignments-list');
+      container.innerHTML = items.length
+        ? items.map(a => `
+          <div class="resource-card fade-in">
+            <div class="rc-icon" style="background:rgba(41,121,255,0.1)">📋</div>
+            <div class="rc-info">
+              <div class="rc-title">${IB.escapeHtml(a.course_code)}</div>
+              <div class="rc-sub">${IB.escapeHtml(a.course_name || '')}</div>
+              <span class="badge badge-primary" style="margin-top:4px">${a.session || ''}</span>
+            </div>
+            <div class="rc-actions">
+              <button class="btn btn-primary btn-sm" onclick="downloadFile('${a.file_url}','${a.course_code}')">⬇️</button>
+            </div>
+          </div>
+        `).join('')
+        : `<div class="empty-state"><div class="es-icon">📋</div><div class="es-title">No assignments found</div><div class="es-desc">Check back later for updates</div></div>`;
+    }
+
+    function renderSessionChips() {
+      const sessions = [...new Set(allAssignments.map(a => a.session).filter(Boolean))];
+      const container = document.getElementById('session-chips');
+      container.innerHTML = `<div class="chip active" onclick="filterBySession('all',this)">All Sessions</div>` +
+        sessions.map(s => `<div class="chip" onclick="filterBySession('${s}',this)">${s}</div>`).join('');
+    }
+
+    function filterBySession(session, el) {
+      document.querySelectorAll('#session-chips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const filtered = session === 'all' ? allAssignments : allAssignments.filter(a => a.session === session);
+      renderAssignments(filtered);
+    }
+
+    function filterAssignments(query) {
+      const q = query.toLowerCase();
+      const filtered = allAssignments.filter(a =>
+        a.course_code.toLowerCase().includes(q) || (a.course_name || '').toLowerCase().includes(q)
+      );
+      renderAssignments(filtered);
+    }
+
+    /* ---- NOTES ---- */
+    async function loadNotes(prog) {
+      allNotes = await IB.fetchNotes(prog);
+      renderNotes(allNotes);
+    }
+
+    function renderNotes(items) {
+      const container = document.getElementById('notes-list');
+      container.innerHTML = items.length
+        ? items.map(n => `
+          <div class="resource-card fade-in">
+            <div class="rc-icon" style="background:rgba(34,197,94,0.1)">${n.type === 'Handwritten' ? '✍️' : '📝'}</div>
+            <div class="rc-info">
+              <div class="rc-title">${IB.escapeHtml(n.title)}</div>
+              <div class="rc-sub">${IB.escapeHtml(n.course_code || '')}</div>
+              ${n.type ? `<span class="badge badge-success" style="margin-top:4px">${n.type}</span>` : ''}
+            </div>
+            <div class="rc-actions">
+              <button class="btn btn-success btn-sm" onclick="downloadFile('${n.file_url}','${n.title}')">⬇️</button>
+            </div>
+          </div>
+        `).join('')
+        : `<div class="empty-state"><div class="es-icon">📝</div><div class="es-title">No notes available</div></div>`;
+    }
+
+    function filterNotes(type, el) {
+      document.querySelectorAll('#notes-type-chips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const filtered = type === 'all' ? allNotes : allNotes.filter(n => n.type === type);
+      renderNotes(filtered);
+    }
+
+    /* ---- EBOOKS ---- */
+    async function loadEbooks(prog) {
+      const ebooks = await IB.fetchEbooks(prog);
+      const container = document.getElementById('ebooks-grid');
+      container.innerHTML = ebooks.length
+        ? ebooks.map(e => `
+          <div class="card fade-in" style="cursor:pointer" onclick="downloadFile('${e.file_url}','${e.title}')">
+            <div style="height:120px;background:linear-gradient(135deg,var(--primary-light),var(--accent));display:flex;align-items:center;justify-content:center;font-size:3rem">📚</div>
+            <div class="card-body" style="padding:12px">
+              <div style="font-weight:800;font-size:0.85rem;color:var(--text)">${IB.escapeHtml(e.title)}</div>
+              <div style="font-size:0.72rem;color:var(--text-muted);margin-top:2px">${e.course_code}</div>
+              <button class="btn btn-primary btn-sm w-full" style="margin-top:8px">⬇️ Download</button>
+            </div>
+          </div>
+        `).join('')
+        : `<div class="empty-state" style="grid-column:1/-1"><div class="es-icon">📚</div><div class="es-title">No ebooks available</div></div>`;
+    }
+
+    /* ---- PYQs ---- */
+    async function loadPYQs(prog) {
+      allPYQs = await IB.fetchPYQs(prog);
+      renderPYQs(allPYQs);
+      renderYearChips();
+    }
+
+    function renderPYQs(items) {
+      const container = document.getElementById('pyqs-list');
+      container.innerHTML = items.length
+        ? items.map(p => `
+          <div class="resource-card fade-in">
+            <div class="rc-icon" style="background:rgba(239,68,68,0.1)">📄</div>
+            <div class="rc-info">
+              <div class="rc-title">${IB.escapeHtml(p.course_code)}</div>
+              <div class="rc-sub">Year: ${p.year} ${p.semester ? `| Sem ${p.semester}` : ''}</div>
+            </div>
+            <div class="rc-actions">
+              <button class="btn btn-danger btn-sm" onclick="downloadFile('${p.file_url}','${p.course_code}_${p.year}')">⬇️</button>
+            </div>
+          </div>
+        `).join('')
+        : `<div class="empty-state"><div class="es-icon">📄</div><div class="es-title">No PYQs found</div></div>`;
+    }
+
+    function renderYearChips() {
+      const years = [...new Set(allPYQs.map(p => p.year).filter(Boolean))].sort().reverse();
+      const container = document.getElementById('pyq-year-chips');
+      container.innerHTML = `<div class="chip active" onclick="filterByYear('all',this)">All Years</div>` +
+        years.map(y => `<div class="chip" onclick="filterByYear('${y}',this)">${y}</div>`).join('');
+    }
+
+    function filterByYear(year, el) {
+      document.querySelectorAll('#pyq-year-chips .chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      const filtered = year === 'all' ? allPYQs : allPYQs.filter(p => p.year === year);
+      renderPYQs(filtered);
+    }
+
+    /* ---- RESOURCE TABS ---- */
+    function switchResourceTab(tab) {
+      ['assignments','notes','ebooks','pyqs'].forEach(t => {
+        document.getElementById(`res-${t}`).style.display = t === tab ? 'block' : 'none';
+      });
+      document.querySelectorAll('#resource-tabs .chip').forEach(c => c.classList.remove('active'));
+      document.querySelector(`[onclick="switchResourceTab('${tab}')"]`).classList.add('active');
+
+      const profile = IB.AppState.profile;
+      if (!profile) return;
+      if (tab === 'notes' && !allNotes.length) loadNotes(profile.programme);
+      if (tab === 'ebooks') loadEbooks(profile.programme);
+      if (tab === 'pyqs' && !allPYQs.length) loadPYQs(profile.programme);
+    }
+
+    /* ---- GROUPS ---- */
+    async function loadGroups(userId, prog) {
+      const groups = await IB.fetchUserGroups(userId, prog);
+      const container = document.getElementById('groups-list');
+      container.innerHTML = groups.map(g => `
+        <div class="group-item" onclick="openGroup('${g.id}','${IB.escapeHtml(g.name)}','${g.icon || '💬'}')">
+          <div class="group-icon">${g.icon || '💬'}</div>
+          <div class="group-info">
+            <div class="group-name">${IB.escapeHtml(g.name)}</div>
+            <div class="group-last-msg">${g.description || 'Tap to open chat'}</div>
+          </div>
+          <div class="group-meta">
+            <span style="font-size:0.7rem;color:var(--text-light)">👥 ${g.member_count || ''}</span>
+            ${g.type === 'admin' ? '<span class="admin-tag">Admin</span>' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function openGroup(groupId, groupName, groupIcon) {
+      IB.AppState.activeGroupId = groupId;
+      document.getElementById('groups-list-view').style.display = 'none';
+      document.getElementById('active-chat-view').style.display = 'block';
+      document.getElementById('back-btn').style.display = 'block';
+      document.getElementById('chat-group-name').textContent = groupName;
+      document.getElementById('chat-group-icon').textContent = groupIcon;
+      document.getElementById('chat-input').focus();
+
+      // Load messages
+      const messages = await IB.fetchMessages(groupId);
+      renderMessages(messages);
+
+      // Subscribe realtime
+      IB.subscribeToGroup(groupId,
+        msg => appendMessage(msg),
+        payload => showTypingIndicator(payload.payload?.user_name)
+      );
+    }
+
+    function closeChatView() {
+      document.getElementById('groups-list-view').style.display = 'block';
+      document.getElementById('active-chat-view').style.display = 'none';
+      document.getElementById('back-btn').style.display = 'none';
+      IB.AppState.activeGroupId = null;
+      replyToMsg = null;
+      document.getElementById('reply-preview-container').style.display = 'none';
+    }
+
+    function renderMessages(messages) {
+      const container = document.getElementById('chat-messages');
+      container.innerHTML = messages.map(m => renderMessage(m)).join('');
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendMessage(msg) {
+      const container = document.getElementById('chat-messages');
+      container.insertAdjacentHTML('beforeend', renderMessage(msg));
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function renderMessage(msg) {
+      const profile = IB.AppState.profile;
+      const isOwn = profile && msg.user_id === profile.id;
+      const isAdmin = msg.is_admin;
+      const cls = isOwn ? 'outgoing' : isAdmin ? 'incoming admin-message' : 'incoming';
+      return `
+        <div class="message ${cls}" data-id="${msg.id}">
+          ${!isOwn ? `<div class="avatar avatar-sm">${IB.getInitials(msg.user_name)}</div>` : ''}
+          <div>
+            ${!isOwn ? `<div class="message-sender">${IB.escapeHtml(msg.user_name)}${isAdmin ? ' <span class="admin-tag">Admin</span>' : ''}</div>` : ''}
+            ${msg.reply_to ? `<div class="reply-preview"><div class="reply-text">↩️ ${IB.escapeHtml(msg.reply_to)}</div></div>` : ''}
+            <div class="message-bubble">${IB.escapeHtml(msg.message)}</div>
+            <div class="message-time">${IB.formatTime(msg.created_at)}</div>
+          </div>
+        </div>`;
+    }
+
+    async function handleSend() {
+      const input = document.getElementById('chat-input');
+      const msg = input.value.trim();
+      if (!msg) return;
+      const profile = IB.AppState.profile;
+      const groupId = IB.AppState.activeGroupId;
+      if (!profile || !groupId) return;
+      input.value = '';
+      input.style.height = 'auto';
+      replyToMsg = null;
+      document.getElementById('reply-preview-container').style.display = 'none';
+
+      // Optimistic render
+      const tempMsg = {
+        id: Date.now(),
+        user_id: profile.id,
+        user_name: profile.name,
+        message: msg,
+        created_at: new Date().toISOString(),
+        is_admin: false
+      };
+      appendMessage(tempMsg);
+
+      await IB.sendMessage(groupId, profile.id, profile.name, msg);
+    }
+
+    function handleChatKey(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSend();
+      }
+    }
+
+    let typingTimeout;
+    function handleTyping() {
+      const profile = IB.AppState.profile;
+      const groupId = IB.AppState.activeGroupId;
+      if (!profile || !groupId) return;
+      IB.broadcastTyping(groupId, profile.name);
+    }
+
+    function showTypingIndicator(userName) {
+      const profile = IB.AppState.profile;
+      if (!userName || userName === profile?.name) return;
+      const indicator = document.getElementById('typing-indicator');
+      indicator.textContent = `${userName} is typing...`;
+      clearTimeout(typingTimeout);
+      typingTimeout = setTimeout(() => { indicator.textContent = ''; }, 3000);
+    }
+
+    function copyGroupLink() {
+      const groupId = IB.AppState.activeGroupId;
+      if (!groupId) return;
+      IB.copyToClipboard(IB.generateInviteLink(groupId));
+    }
+
+    /* ---- JOIN GROUP MODAL ---- */
+    function showJoinModal() {
+      document.getElementById('join-modal').style.display = 'flex';
+    }
+    function closeJoinModal() {
+      document.getElementById('join-modal').style.display = 'none';
+    }
+    async function handleJoinGroup() {
+      const input = document.getElementById('join-code-input');
+      let code = input.value.trim();
+      if (!code) { IB.showToast('Enter an invite code or link', 'warning'); return; }
+      // Extract code from URL if full link given
+      if (code.includes('join=')) {
+        const match = code.match(/join=([^&]+)/);
+        if (match) code = match[1];
+      }
+      const profile = IB.AppState.profile;
+      if (!profile) return;
+      const { data, error } = await IB.joinGroupByCode(profile.id, code);
+      if (error) { IB.showToast(`Could not join: ${error}`, 'error'); return; }
+      IB.showToast(`Joined "${data?.name || 'group'}" successfully! 🎉`, 'success');
+      closeJoinModal();
+      loadGroups(profile.id, profile.programme);
+    }
+
+    /* ---- PROFILE ---- */
+    function renderProfile(profile) {
+      const initials = IB.getInitials(profile.name);
+      document.getElementById('profile-avatar-lg').textContent = initials;
+      document.getElementById('profile-name-lg').textContent = profile.name;
+      document.getElementById('profile-prog-lg').textContent = profile.programme;
+      document.getElementById('profile-sem-badge').textContent = `📅 Semester ${profile.semester}`;
+      document.getElementById('pi-name').textContent = profile.name;
+      document.getElementById('pi-mobile').textContent = profile.mobile || '—';
+      document.getElementById('pi-email').textContent = profile.email;
+      document.getElementById('pi-prog').textContent = profile.programme;
+      document.getElementById('pi-rc').textContent = profile.regional_centre || '—';
+      document.getElementById('pi-session').textContent = profile.admission_session || '—';
+      document.getElementById('pi-semester').textContent = `Semester ${profile.semester}`;
+    }
+
+    function populateEditDropdowns() {
+      const rcSel = document.getElementById('edit-rc');
+      IB.REGIONAL_CENTRES.forEach(rc => {
+        rcSel.innerHTML += `<option value="${rc}">${rc}</option>`;
+      });
+    }
+
+    function showEditProfile() {
+      const profile = IB.AppState.profile;
+      if (!profile) return;
+      document.getElementById('edit-name').value = profile.name;
+      document.getElementById('edit-mobile').value = profile.mobile || '';
+      document.getElementById('edit-rc').value = profile.regional_centre || '';
+      document.getElementById('edit-profile-modal').style.display = 'flex';
+    }
+
+    function closeEditProfile() {
+      document.getElementById('edit-profile-modal').style.display = 'none';
+    }
+
+    async function saveProfile() {
+      const profile = IB.AppState.profile;
+      if (!profile) return;
+      const updates = {
+        name: document.getElementById('edit-name').value.trim(),
+        mobile: document.getElementById('edit-mobile').value.trim(),
+        regional_centre: document.getElementById('edit-rc').value,
+      };
+      if (!updates.name) { IB.showToast('Name is required', 'warning'); return; }
+      const btn = document.getElementById('save-profile-btn');
+      btn.disabled = true; btn.textContent = '⏳ Saving...';
+      const { data, error } = await IB.updateProfile(profile.id, updates);
+      btn.disabled = false; btn.textContent = '💾 Save Changes';
+      if (error) { IB.showToast(error, 'error'); return; }
+      IB.showToast('Profile updated! ✅', 'success');
+      closeEditProfile();
+      renderProfile(data);
+      renderHeader(data);
+    }
+
+    function showChangePassword() {
+      document.getElementById('change-pwd-modal').style.display = 'flex';
+    }
+    function closeChangePwd() {
+      document.getElementById('change-pwd-modal').style.display = 'none';
+    }
+    function tPwd(id, el) {
+      const input = document.getElementById(id);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      el.textContent = input.type === 'password' ? '👁️' : '🙈';
+    }
+    async function doChangePwd() {
+      const pwd = document.getElementById('new-pwd').value;
+      const cpwd = document.getElementById('confirm-new-pwd').value;
+      if (pwd.length < 8) { IB.showToast('Password must be at least 8 characters', 'warning'); return; }
+      if (pwd !== cpwd) { IB.showToast('Passwords do not match', 'error'); return; }
+      const btn = document.getElementById('change-pwd-btn');
+      btn.disabled = true; btn.textContent = '⏳ Updating...';
+      const { error } = await IB.changePassword(pwd);
+      btn.disabled = false; btn.textContent = 'Update Password';
+      if (error) { IB.showToast(error, 'error'); return; }
+      IB.showToast('Password updated! 🔐', 'success');
+      closeChangePwd();
+    }
+
+    function confirmLogout() {
+      if (confirm('Are you sure you want to logout?')) IB.logoutUser();
+    }
+
+    /* ---- DOWNLOAD ---- */
+    function downloadFile(url, name) {
+      if (!url || url === '#') {
+        IB.showToast('File coming soon! Check back later.', 'info');
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url; a.download = name; a.target = '_blank';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    }
+
+    /* ---- SECTION NAVIGATION ---- */
+    const sectionLabels = {
+      home: 'IGNOU Buddy',
+      resources: 'Resources',
+      groups: 'Group Chats',
+      notifications: 'Notifications',
+      profile: 'My Profile'
+    };
+
+    function switchSection(section) {
+      // Update sections
+      Object.entries(SECTION_MAP).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('active', key === section);
+      });
+
+      // Update nav
+      ['home','resources','groups','notifications','profile'].forEach(s => {
+        const nav = document.getElementById(`nav-${s}`);
+        if (nav) nav.classList.toggle('active', s === section);
+      });
+
+      // Update header title
+      document.querySelector('.header-brand').innerHTML = `${sectionLabels[section] || 'IGNOU Buddy'} <span></span>`;
+      if (section === 'home') document.querySelector('.header-brand').innerHTML = 'IGNOU <span style="color:var(--accent)">Buddy</span>';
+
+      // Lazy loads
+      const profile = IB.AppState.profile;
+      if (section === 'profile' && profile) renderProfile(profile);
+      if (section === 'resources' && !allAssignments.length && profile) loadAssignments(profile.programme);
+
+      IB.AppState.currentSection = section;
+    }
+
+    function handleBack() {
+      if (IB.AppState.activeGroupId) {
+        closeChatView();
+      }
+    }
+
+    /* ---- REALTIME NOTIFICATIONS ---- */
+    function subscribeToRealtime(programme) {
+      IB.subscribeToNotifications(programme, newNotif => {
+        IB.showToast(`🔔 ${newNotif.title}`, 'info', 5000);
+        const countEl = document.getElementById('notif-count');
+        const navCountEl = document.getElementById('nav-notif-badge');
+        const prev = parseInt(countEl.textContent || '0');
+        const next = prev + 1;
+        countEl.textContent = next > 9 ? '9+' : next;
+        countEl.classList.remove('hidden');
+        navCountEl.textContent = next > 9 ? '9+' : next;
+        navCountEl.classList.remove('hidden');
+      });
+    }
+
+    // Initialize
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

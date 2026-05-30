@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0"/>
+  <title>IGNOU Buddy – Login / Register</title>
+  <link rel="stylesheet" href="../common.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      min-height: 100vh;
+      background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary-light) 40%, var(--bg) 100%);
+      display: flex; flex-direction: column;
+    }
+    .auth-page {
+      flex: 1;
+      display: flex; flex-direction: column;
+      max-width: 480px; margin: 0 auto; width: 100%;
+      padding: 0 0 32px;
+    }
+
+    /* Header */
+    .auth-header {
+      padding: 40px 24px 32px;
+      text-align: center; color: white;
+    }
+    .auth-header .brand { font-size: 1.5rem; font-weight: 900; font-family: var(--font-heading); margin-bottom: 6px; }
+    .auth-header .brand span { color: #90c8ff; }
+    .auth-header p { color: rgba(255,255,255,0.8); font-size: 0.9rem; }
+
+    /* Card */
+    .auth-card {
+      background: var(--bg-card);
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+      flex: 1;
+      padding: 28px 20px 20px;
+    }
+
+    /* Tabs */
+    .auth-tabs {
+      display: flex; gap: 0;
+      background: var(--surface);
+      border-radius: var(--radius-full);
+      padding: 4px;
+      margin-bottom: 28px;
+    }
+    .auth-tab {
+      flex: 1; padding: 10px 8px;
+      border-radius: var(--radius-full);
+      background: none; border: none;
+      font-size: 0.85rem; font-weight: 700;
+      color: var(--text-muted);
+      transition: var(--transition);
+      cursor: pointer;
+      font-family: var(--font-main);
+    }
+    .auth-tab.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* Form panels */
+    .auth-panel { display: none; }
+    .auth-panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+    /* Section dividers within form */
+    .form-section-title {
+      font-size: 0.75rem; font-weight: 800;
+      color: var(--primary); text-transform: uppercase;
+      letter-spacing: 0.6px;
+      display: flex; align-items: center; gap: 8px;
+      margin: 20px 0 12px;
+    }
+    .form-section-title::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* Submit button */
+    .auth-submit {
+      width: 100%;
+      padding: 15px;
+      font-size: 1rem; font-weight: 900;
+      margin-top: 8px;
+      border-radius: var(--radius-full);
+    }
+
+    /* Back link */
+    .auth-back {
+      text-align: center; margin-top: 16px;
+      font-size: 0.85rem; color: var(--text-muted);
+    }
+    .auth-back a { color: var(--accent); font-weight: 700; }
+
+    /* Progress steps for registration */
+    .reg-steps {
+      display: flex; gap: 0; margin-bottom: 24px;
+    }
+    .reg-step {
+      flex: 1; text-align: center; position: relative;
+    }
+    .reg-step::after {
+      content: ''; position: absolute;
+      top: 14px; left: 50%; width: 100%;
+      height: 2px; background: var(--border);
+    }
+    .reg-step:last-child::after { display: none; }
+    .rs-dot {
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.75rem; font-weight: 800;
+      color: var(--text-muted);
+      margin: 0 auto 4px;
+      position: relative; z-index: 1;
+      transition: var(--transition);
+    }
+    .reg-step.active .rs-dot { background: var(--accent); border-color: var(--accent); color: white; }
+    .reg-step.done .rs-dot { background: var(--success); border-color: var(--success); color: white; }
+    .reg-step::after { z-index: 0; }
+    .rs-label { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
+    .reg-step.active .rs-label { color: var(--accent); }
+
+    /* Verification banner */
+    .verify-banner {
+      background: rgba(34,197,94,0.1);
+      border: 1.5px solid rgba(34,197,94,0.3);
+      border-radius: var(--radius);
+      padding: 14px;
+      text-align: center;
+      display: none;
+    }
+    .verify-banner h4 { color: var(--success); font-size: 1rem; }
+    .verify-banner p { font-size: 0.82rem; color: var(--text-muted); margin-top: 4px; }
+
+    /* Password strength */
+    .pwd-strength { margin-top: 6px; }
+    .pwd-bar {
+      height: 4px; border-radius: 2px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .pwd-fill { height: 100%; border-radius: 2px; transition: width 0.3s, background 0.3s; width: 0; }
+    .pwd-label { font-size: 0.72rem; font-weight: 700; margin-top: 4px; }
+
+    /* Form groups with inline rows */
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+    /* Checkbox */
+    .form-check {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 12px; background: var(--surface);
+      border-radius: var(--radius); cursor: pointer;
+    }
+    .form-check input { width: 18px; height: 18px; margin-top: 1px; accent-color: var(--accent); }
+    .form-check label { font-size: 0.82rem; color: var(--text-muted); cursor: pointer; }
+    .form-check label a { color: var(--accent); font-weight: 700; }
+
+    /* Login options */
+    .social-login {
+      display: flex; flex-direction: column; gap: 10px;
+      margin-bottom: 20px;
+    }
+    .social-btn {
+      width: 100%; padding: 13px;
+      border-radius: var(--radius-full);
+      border: 1.5px solid var(--border);
+      background: var(--bg-card);
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      font-weight: 700; font-size: 0.9rem; color: var(--text);
+      cursor: pointer; transition: var(--transition);
+    }
+    .social-btn:hover { background: var(--surface); }
+  </style>
+</head>
+<body>
+  <div id="toast-container"></div>
+
+  <div class="auth-page">
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="brand">IGNOU <span>Buddy</span></div>
+      <p id="auth-subtitle">Welcome back! Sign in to continue</p>
+    </div>
+
+    <!-- Main Card -->
+    <div class="auth-card">
+
+      <!-- TABS -->
+      <div class="auth-tabs" id="auth-tabs">
+        <button class="auth-tab active" onclick="switchTab('login')" id="tab-login">🔑 Login</button>
+        <button class="auth-tab" onclick="switchTab('register')" id="tab-register">📝 Register</button>
+        <button class="auth-tab" onclick="switchTab('forgot')" id="tab-forgot">🔐 Reset</button>
+      </div>
+
+      <!-- ===== LOGIN PANEL ===== -->
+      <div class="auth-panel active" id="panel-login">
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-wrapper">
+            <span class="input-icon">📧</span>
+            <input type="email" class="form-input" id="login-email" placeholder="your@email.com" autocomplete="email"/>
+          </div>
+          <div class="form-error hidden" id="login-email-err"></div>
+        </div>
+
+        <div class="form-group" style="margin-top:14px">
+          <label class="form-label">Password</label>
+          <div class="input-wrapper">
+            <span class="input-icon">🔒</span>
+            <input type="password" class="form-input" id="login-pwd" placeholder="Enter your password" autocomplete="current-password"/>
+            <span class="input-toggle" onclick="togglePwd('login-pwd',this)">👁️</span>
+          </div>
+          <div class="form-error hidden" id="login-pwd-err"></div>
+        </div>
+
+        <div style="text-align:right;margin-top:6px">
+          <a href="#" onclick="switchTab('forgot')" style="font-size:0.82rem;color:var(--accent);font-weight:700">Forgot Password?</a>
+        </div>
+
+        <button class="btn btn-primary auth-submit" id="login-btn" onclick="handleLogin()">
+          🔑 Sign In
+        </button>
+
+        <div class="auth-back">
+          Don't have an account? <a href="#" onclick="switchTab('register')">Register Free</a>
+        </div>
+      </div>
+
+      <!-- ===== REGISTER PANEL ===== -->
+      <div class="auth-panel" id="panel-register">
+
+        <!-- Verification success banner -->
+        <div class="verify-banner" id="verify-banner">
+          <h4>✅ Registration Successful!</h4>
+          <p>Please check your email and verify your account to complete registration.</p>
+        </div>
+
+        <!-- Step progress -->
+        <div class="reg-steps" id="reg-steps">
+          <div class="reg-step active" id="step-1">
+            <div class="rs-dot">1</div>
+            <div class="rs-label">Personal</div>
+          </div>
+          <div class="reg-step" id="step-2">
+            <div class="rs-dot">2</div>
+            <div class="rs-label">Academic</div>
+          </div>
+          <div class="reg-step" id="step-3">
+            <div class="rs-dot">3</div>
+            <div class="rs-label">Security</div>
+          </div>
+        </div>
+
+        <!-- Step 1: Personal Info -->
+        <div id="reg-step-1">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <div class="input-wrapper">
+              <span class="input-icon">👤</span>
+              <input type="text" class="form-input" id="reg-name" placeholder="Priya Sharma" autocomplete="name"/>
+            </div>
+            <div class="form-error hidden" id="reg-name-err"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label">Mobile Number</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📱</span>
+              <input type="tel" class="form-input" id="reg-mobile" placeholder="9876543210" maxlength="10" autocomplete="tel"/>
+            </div>
+            <div class="form-error hidden" id="reg-mobile-err"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label">Email Address</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📧</span>
+              <input type="email" class="form-input" id="reg-email" placeholder="your@email.com" autocomplete="email"/>
+            </div>
+            <div class="form-error hidden" id="reg-email-err"></div>
+          </div>
+
+          <button class="btn btn-primary auth-submit" onclick="goToStep(2)">Next → Academic Info</button>
+        </div>
+
+        <!-- Step 2: Academic Info -->
+        <div id="reg-step-2" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Programme</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🎓</span>
+              <select class="form-input" id="reg-prog" style="padding-left:44px">
+                <option value="">Select Programme</option>
+              </select>
+            </div>
+            <div class="form-error hidden" id="reg-prog-err"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label">Regional Centre (RC)</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📍</span>
+              <select class="form-input" id="reg-rc" style="padding-left:44px">
+                <option value="">Select Regional Centre</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label">Admission Session</label>
+            <div class="input-wrapper">
+              <span class="input-icon">📅</span>
+              <select class="form-input" id="reg-session" style="padding-left:44px">
+                <option value="">Select Session</option>
+              </select>
+            </div>
+            <div class="form-error hidden" id="reg-session-err"></div>
+          </div>
+
+          <div id="semester-preview" style="display:none; margin-top:10px; padding:10px 14px; background:var(--accent-glow); border-radius:var(--radius); font-size:0.85rem; color:var(--accent); font-weight:700;">
+            📊 Current Semester: <span id="sem-preview-val">—</span>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button class="btn btn-secondary" style="flex:1" onclick="goToStep(1)">← Back</button>
+            <button class="btn btn-primary" style="flex:2" onclick="goToStep(3)">Next → Security</button>
+          </div>
+        </div>
+
+        <!-- Step 3: Security -->
+        <div id="reg-step-3" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" class="form-input" id="reg-pwd" placeholder="Min. 8 characters" oninput="checkPwdStrength(this.value)" autocomplete="new-password"/>
+              <span class="input-toggle" onclick="togglePwd('reg-pwd',this)">👁️</span>
+            </div>
+            <div class="pwd-strength">
+              <div class="pwd-bar"><div class="pwd-fill" id="pwd-fill"></div></div>
+              <div class="pwd-label" id="pwd-label"></div>
+            </div>
+            <div class="form-error hidden" id="reg-pwd-err"></div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label">Confirm Password</label>
+            <div class="input-wrapper">
+              <span class="input-icon">🔒</span>
+              <input type="password" class="form-input" id="reg-cpwd" placeholder="Repeat your password" autocomplete="new-password"/>
+              <span class="input-toggle" onclick="togglePwd('reg-cpwd',this)">👁️</span>
+            </div>
+            <div class="form-error hidden" id="reg-cpwd-err"></div>
+          </div>
+
+          <div class="form-check" style="margin-top:14px">
+            <input type="checkbox" id="reg-terms"/>
+            <label for="reg-terms">I agree to the <a href="#">Terms & Conditions</a> and <a href="#">Privacy Policy</a></label>
+          </div>
+
+          <div style="display:flex;gap:10px;margin-top:16px">
+            <button class="btn btn-secondary" style="flex:1" onclick="goToStep(2)">← Back</button>
+            <button class="btn btn-primary" id="reg-btn" style="flex:2" onclick="handleRegister()">🎓 Create Account</button>
+          </div>
+        </div>
+
+        <div class="auth-back">
+          Already registered? <a href="#" onclick="switchTab('login')">Sign In</a>
+        </div>
+      </div>
+
+      <!-- ===== FORGOT PASSWORD PANEL ===== -->
+      <div class="auth-panel" id="panel-forgot">
+        <div style="text-align:center;margin-bottom:20px">
+          <div style="font-size:3rem">🔐</div>
+          <h3 style="margin-top:8px">Reset Your Password</h3>
+          <p style="margin-top:6px">Enter your registered email and we'll send you a reset link</p>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <div class="input-wrapper">
+            <span class="input-icon">📧</span>
+            <input type="email" class="form-input" id="forgot-email" placeholder="your@email.com"/>
+          </div>
+        </div>
+
+        <button class="btn btn-primary auth-submit" id="forgot-btn" onclick="handleForgot()" style="margin-top:16px">
+          📨 Send Reset Link
+        </button>
+
+        <div id="forgot-success" style="display:none;text-align:center;margin-top:16px;padding:14px;background:rgba(34,197,94,0.1);border:1.5px solid rgba(34,197,94,0.3);border-radius:var(--radius)">
+          <div style="font-size:1.5rem">✅</div>
+          <h4 style="color:var(--success);margin-top:4px">Email Sent!</h4>
+          <p style="font-size:0.82rem;margin-top:4px">Check your inbox for the password reset link.</p>
+        </div>
+
+        <div class="auth-back">
+          Remember your password? <a href="#" onclick="switchTab('login')">Sign In</a>
+        </div>
+      </div>
+
+    </div><!-- auth-card -->
+  </div><!-- auth-page -->
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+  <script src="../common.js"></script>
+  <script>
+    const { registerUser, loginUser, resetPassword, redirectIfLoggedIn, showToast, calculateSemester,
+            PROGRAMMES, REGIONAL_CENTRES, SESSIONS } = window.IgnouBuddy;
+
+    // Check if already logged in
+    redirectIfLoggedIn();
+
+    // Read mode from URL
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialMode = urlParams.get('mode') || 'login';
+    if (initialMode === 'register') switchTab('register');
+    else if (initialMode === 'forgot' || initialMode === 'reset') switchTab('forgot');
+
+    // Populate dropdowns
+    function populateDropdowns() {
+      const progSel = document.getElementById('reg-prog');
+      PROGRAMMES.forEach(p => {
+        progSel.innerHTML += `<option value="${p}">${p}</option>`;
+      });
+
+      const rcSel = document.getElementById('reg-rc');
+      REGIONAL_CENTRES.forEach(rc => {
+        rcSel.innerHTML += `<option value="${rc}">${rc}</option>`;
+      });
+
+      const sessSel = document.getElementById('reg-session');
+      SESSIONS.forEach(s => {
+        sessSel.innerHTML += `<option value="${s}">${s}</option>`;
+      });
+    }
+    populateDropdowns();
+
+    // Update semester preview when programme/session changes
+    ['reg-prog', 'reg-session'].forEach(id => {
+      document.getElementById(id).addEventListener('change', updateSemPreview);
+    });
+    function updateSemPreview() {
+      const prog = document.getElementById('reg-prog').value;
+      const sess = document.getElementById('reg-session').value;
+      if (prog && sess) {
+        const sem = calculateSemester(prog, sess);
+        document.getElementById('semester-preview').style.display = 'block';
+        document.getElementById('sem-preview-val').textContent = `Semester ${sem}`;
+      }
+    }
+
+    /* ---- TAB SWITCHING ---- */
+    function switchTab(tab) {
+      ['login','register','forgot'].forEach(t => {
+        document.getElementById(`panel-${t}`).classList.remove('active');
+        document.getElementById(`tab-${t}`).classList.remove('active');
+      });
+      document.getElementById(`panel-${tab}`).classList.add('active');
+      document.getElementById(`tab-${tab}`).classList.add('active');
+
+      const subtitles = {
+        login: 'Welcome back! Sign in to continue',
+        register: 'Create your free IGNOU Buddy account',
+        forgot: 'Reset your account password'
+      };
+      document.getElementById('auth-subtitle').textContent = subtitles[tab];
+    }
+
+    /* ---- STEP NAVIGATION (Register) ---- */
+    let currentStep = 1;
+    function goToStep(step) {
+      if (step > currentStep && !validateStep(currentStep)) return;
+      document.getElementById(`reg-step-${currentStep}`).style.display = 'none';
+      document.getElementById(`step-${currentStep}`).classList.remove('active');
+      document.getElementById(`step-${currentStep}`).classList.add('done');
+      currentStep = step;
+      document.getElementById(`reg-step-${step}`).style.display = 'block';
+      document.getElementById(`step-${step}`).classList.add('active');
+      document.getElementById(`step-${step}`).classList.remove('done');
+    }
+
+    function validateStep(step) {
+      if (step === 1) {
+        const name = document.getElementById('reg-name').value.trim();
+        const mobile = document.getElementById('reg-mobile').value.trim();
+        const email = document.getElementById('reg-email').value.trim();
+        let valid = true;
+
+        if (name.length < 3) { showErr('reg-name-err', 'Enter your full name'); valid = false; }
+        else hideErr('reg-name-err');
+
+        if (!/^\d{10}$/.test(mobile)) { showErr('reg-mobile-err', 'Enter a valid 10-digit mobile'); valid = false; }
+        else hideErr('reg-mobile-err');
+
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr('reg-email-err', 'Enter a valid email'); valid = false; }
+        else hideErr('reg-email-err');
+
+        return valid;
+      }
+      if (step === 2) {
+        const prog = document.getElementById('reg-prog').value;
+        const sess = document.getElementById('reg-session').value;
+        let valid = true;
+        if (!prog) { showErr('reg-prog-err', 'Please select your programme'); valid = false; }
+        else hideErr('reg-prog-err');
+        if (!sess) { showErr('reg-session-err', 'Please select your admission session'); valid = false; }
+        else hideErr('reg-session-err');
+        return valid;
+      }
+      return true;
+    }
+
+    /* ---- FORM HELPERS ---- */
+    function showErr(id, msg) {
+      const el = document.getElementById(id);
+      if (el) { el.textContent = msg; el.classList.remove('hidden'); }
+    }
+    function hideErr(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+    function setLoading(btnId, loading, text) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = loading;
+      btn.textContent = loading ? '⏳ Please wait...' : text;
+    }
+    function togglePwd(inputId, toggleEl) {
+      const input = document.getElementById(inputId);
+      input.type = input.type === 'password' ? 'text' : 'password';
+      toggleEl.textContent = input.type === 'password' ? '👁️' : '🙈';
+    }
+    function checkPwdStrength(pwd) {
+      const fill = document.getElementById('pwd-fill');
+      const label = document.getElementById('pwd-label');
+      let strength = 0;
+      if (pwd.length >= 8) strength++;
+      if (/[A-Z]/.test(pwd)) strength++;
+      if (/[0-9]/.test(pwd)) strength++;
+      if (/[^A-Za-z0-9]/.test(pwd)) strength++;
+      const levels = [
+        { w: '0%', c: 'transparent', t: '' },
+        { w: '25%', c: 'var(--danger)', t: 'Weak' },
+        { w: '50%', c: 'var(--warning)', t: 'Fair' },
+        { w: '75%', c: 'var(--info)', t: 'Good' },
+        { w: '100%', c: 'var(--success)', t: 'Strong 💪' },
+      ];
+      const lv = levels[strength];
+      fill.style.width = lv.w; fill.style.background = lv.c;
+      label.textContent = lv.t; label.style.color = lv.c;
+    }
+
+    /* ---- HANDLERS ---- */
+    async function handleLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const pwd = document.getElementById('login-pwd').value;
+      let valid = true;
+      if (!email) { showErr('login-email-err', 'Enter your email'); valid = false; }
+      else hideErr('login-email-err');
+      if (!pwd) { showErr('login-pwd-err', 'Enter your password'); valid = false; }
+      else hideErr('login-pwd-err');
+      if (!valid) return;
+
+      setLoading('login-btn', true, '🔑 Sign In');
+      const { data, error } = await loginUser(email, pwd);
+      setLoading('login-btn', false, '🔑 Sign In');
+
+      if (error) {
+        showToast(error, 'error');
+        showErr('login-pwd-err', 'Invalid email or password');
+        return;
+      }
+      showToast('Login successful! 🎉', 'success');
+      setTimeout(() => window.location.href = '/dashboard/', 800);
+    }
+
+    async function handleRegister() {
+      if (!validateStep(3)) {
+        const pwd = document.getElementById('reg-pwd').value;
+        const cpwd = document.getElementById('reg-cpwd').value;
+        if (pwd.length < 8) { showErr('reg-pwd-err', 'Password must be at least 8 characters'); return; }
+        if (pwd !== cpwd) { showErr('reg-cpwd-err', 'Passwords do not match'); return; }
+        if (!document.getElementById('reg-terms').checked) {
+          showToast('Please accept Terms & Conditions', 'warning'); return;
+        }
+      }
+
+      const pwd = document.getElementById('reg-pwd').value;
+      const cpwd = document.getElementById('reg-cpwd').value;
+      if (pwd.length < 8) { showErr('reg-pwd-err', 'Password must be at least 8 characters'); return; }
+      if (pwd !== cpwd) { showErr('reg-cpwd-err', 'Passwords do not match'); return; }
+      hideErr('reg-pwd-err'); hideErr('reg-cpwd-err');
+      if (!document.getElementById('reg-terms').checked) {
+        showToast('Please accept Terms & Conditions', 'warning'); return;
+      }
+
+      const formData = {
+        fullName: document.getElementById('reg-name').value.trim(),
+        mobile: document.getElementById('reg-mobile').value.trim(),
+        email: document.getElementById('reg-email').value.trim(),
+        password: pwd,
+        programme: document.getElementById('reg-prog').value,
+        regionalCentre: document.getElementById('reg-rc').value,
+        admissionSession: document.getElementById('reg-session').value,
+      };
+
+      setLoading('reg-btn', true, '🎓 Create Account');
+      const { data, error } = await registerUser(formData);
+      setLoading('reg-btn', false, '🎓 Create Account');
+
+      if (error) {
+        showToast(error, 'error');
+        return;
+      }
+
+      // Show success & verification banner
+      document.getElementById('reg-steps').style.display = 'none';
+      document.getElementById('reg-step-3').style.display = 'none';
+      document.getElementById('verify-banner').style.display = 'block';
+      showToast('Account created! Check your email ✅', 'success', 6000);
+    }
+
+    async function handleForgot() {
+      const email = document.getElementById('forgot-email').value.trim();
+      if (!email) { showToast('Please enter your email', 'warning'); return; }
+      setLoading('forgot-btn', true, '📨 Send Reset Link');
+      const { error } = await resetPassword(email);
+      setLoading('forgot-btn', false, '📨 Send Reset Link');
+      if (error) { showToast(error, 'error'); return; }
+      document.getElementById('forgot-btn').style.display = 'none';
+      document.getElementById('forgot-success').style.display = 'block';
+    }
+
+    // Handle Enter key on login
+    document.getElementById('login-pwd').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleLogin();
+    });
+  </script>
+</body>
+</html>
